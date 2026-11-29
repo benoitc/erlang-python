@@ -4,76 +4,29 @@
 
 ### Added
 
-- **Isolated sessions** - `py_session:template/1` prepares a Python
-  environment once (interpreter, `paths`, `imports`, `preload`, `env`,
-  `hash_seed`, `rlimits`) and `py_session:new/1` gives a fresh child process
-  per session that starts from it and shares no state with any other
-  session: module globals, `sys.modules`, environment, threads, working
-  directory. By default a session is forked from a zygote that already ran
-  the imports and preload, so it is ready in a few milliseconds instead of
-  the ~50 ms of a new interpreter plus its imports; `start => spawn` starts
-  a new interpreter per session (optionally from a `warm` pool) for code
-  that cannot be forked. A session is an isolated context: calls, callbacks,
-  calls back into the same session, interrupts, loops and `pass_fd` work
-  unchanged. `close/1` kills it; a session whose process dies answers with
-  the reason until closed and is never restarted. `run/5` runs one call in a
-  new session; `refresh/1` rebuilds the template after a deploy; `info/1`
-  reports zygotes, live sessions and forks. `start => reimport` runs each
-  call in a fresh module dictionary on a worker or owngil context instead,
-  the way Temporal's Python SDK isolates a workflow run: the function's
-  module is imported again per run, and the standard library, `imports` and
-  `passthrough` modules are shared. On such a template `new/1` gives a
-  session that keeps its fresh modules and `__main__` over several calls,
-  used like any context (`py_context:call/eval/exec`, `py:call`). A timeout
-  there does not interrupt, since the context is shared with other
-  sessions. See `docs/sessions.md`.
-- `clear_env` and `hash_seed` options for isolated contexts: the child sees
-  only the variables named in `env`, and every child built with the same
-  seed hashes strings and orders sets the same way.
+- [Python sessions](docs/sessions.md) let callers reuse a prepared environment
+  and keep state across calls. Choose an isolated process or fresh module
+  state in a shared interpreter.
+- Isolated contexts can limit which environment variables a child inherits
+  with `clear_env` and make string hashes reproducible with `hash_seed`.
 
 ### Changed
 
-- **Erlang/OTP 28 or later is required** - OTP 27 is no longer supported
-  and rebar3 refuses to build on it; stay on 5.0.x if you need OTP 27.
-  From now on the two latest OTP releases are supported, and CI tests
-  OTP 28 and 29 on Linux, macOS and FreeBSD.
+- Erlang/OTP 28 or later is required. Use 5.0.x for OTP 27.
 
 ### Fixed
 
-- Closing a re-import session after a call timed out could wait behind the
-  Python code that was still running. After five seconds the session and its
-  linked owner were killed. Closing now returns without waiting for Python,
-  and its state is freed after the running call finishes.
-- Shared dictionaries could deadlock the node when Erlang and Python used
-  one at the same time, or when pickling a value accessed the same dictionary.
-  Their stored values are now independent of any Python interpreter, so they
-  also work safely from `owngil` contexts. Native buffers, channels and event
-  loops now clean up safely when construction stops partway through instead
-  of freeing or destroying the same resource state twice. Oversized buffers,
-  callback frames and internal tables now fail instead of wrapping their
-  lengths or growing forever.
-- On an owngil context, the process-local environment of an Erlang process
-  (`py:call/eval/exec` on the context) was kept until the context stopped:
-  300 short-lived processes each leaving 1 MB grew the node by 300 MB. The
-  environment now goes back to its context thread when the process exits
-  and is released before the context's next request. The per-process
-  namespaces of an owngil context's event loop (`py_event_loop:exec/eval`)
-  were not released either; they now are.
-- A process that ran an event loop task with its process-local environment
-  (`py_event_loop:create_task` after `py:exec`, in any mode) left that
-  environment registered on the loop for the loop's lifetime. The
-  registration is now dropped, and the environment released, when the
-  process exits.
-- On an owngil context, a Python function that called `erlang.call`, where
-  the Erlang callback called the same context again, hung until the request
-  timeout. The context thread waited for the callback on its pipe while the
-  nested call sat in its queue. It now waits inline and serves the nested
-  call, as worker contexts do since 5.0.1.
-- Awaiting a message on a channel could lose it. A message that was `none`
-  arrived in Python as `None`, was taken for an empty channel and skipped,
-  on any event loop. On the Erlang event loop, a task cancelled just after a
-  message woke it dropped that message, on term and byte channels alike.
-  The message now stays in the channel until a receive returns it.
+- Closing a re-import session after a timeout returns promptly and leaves
+  its owner alive.
+- Shared dictionaries support concurrent Erlang and Python access without
+  deadlocking and work across `owngil` contexts.
+- Buffers, channels and event loops clean up safely when creation fails.
+  Oversized requests now fail instead of overflowing or growing indefinitely.
+- Own-GIL contexts and event loops release process-local Python state when
+  it is no longer needed, preventing memory growth.
+- Erlang callbacks can call back into the same `owngil` context without hanging.
+- Channel receives preserve `None` messages and keep messages available if
+  the waiting task is cancelled.
 
 ## 5.0.1 (2026-09-22)
 
