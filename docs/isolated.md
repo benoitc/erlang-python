@@ -49,7 +49,7 @@ Options of `py_context:new/1` specific to this mode:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `python` | interpreter matching the embedded runtime (`py:python_executable/0`), or `isolated_python` app env | Executable to run |
+| `python` | `isolated_python` application setting if set, otherwise the interpreter matching the embedded runtime (falling back to `python3` on `PATH`) | Executable for the child process |
 | `rlimits` | `#{}` | `#{as => Bytes, cpu => Seconds, nofile => N}`, applied with `setrlimit` before any user code |
 | `cgroup` | none | Path of a cgroup v2 directory the child joins (limits written by you: `memory.max`, `cpu.max`, `pids.max`) |
 | `env` | `#{}` | Extra environment variables for the child |

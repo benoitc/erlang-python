@@ -112,9 +112,11 @@ ok = py_session:close(S).
 `orders` is imported fresh on the first call and kept for the next ones;
 another session has its own copy. `py_context:exec/eval` use the session's
 own `__main__`, and `py:call(S, ...)` works too. A callback can call back
-into the same session. The modules are freed on `close/1`, when the
-process that opened the session crashes, or if the session process is
-killed.
+into the same session. `py_session:close/1` closes the re-import session
+without waiting for Python. If a call is still running, even after its
+caller timed out, the shared context finishes it before freeing the
+session's modules. Cleanup also runs if the owner crashes or the session
+process is killed.
 
 The session runs on one of the template's contexts, shared with other
 sessions, so two things differ from a fork session:
