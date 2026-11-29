@@ -16,7 +16,7 @@ evaluate expressions, and stream from generators - all without blocking Erlang
 schedulers.
 
 **Parallelism options:**
-- **Worker mode** (default, recommended) - Works with any Python version. With free-threaded Python (3.13t+), provides true parallelism automatically.
+- **Worker mode** (default, recommended) - Works with every supported Python version. With free-threaded Python (3.13t+), provides true parallelism automatically.
 - **OWN_GIL sub-interpreters** (Python 3.14+) - Each interpreter has its own GIL, true parallelism.
 - **BEAM processes** - Fan out work across lightweight Erlang processes.
 
@@ -38,7 +38,8 @@ Key features:
 ## Requirements
 
 - Erlang/OTP 28 or later (tested on OTP 28 and 29)
-- Python 3.12+ (3.13+ for free-threading)
+- CPython 3.12+ with matching development headers (`Python.h`); 3.13+ for free-threading
+- rebar3 and CMake 3.18 or later
 - C compiler (gcc, clang)
 
 ## Building
@@ -112,11 +113,8 @@ Register Erlang or Elixir functions that Python code can call back into:
 py:register_function(my_func, fun([X, Y]) -> X + Y end).
 
 %% Call from Python - native import syntax (recommended)
-{ok, Result} = py:exec(<<"
-from erlang import my_func
-result = my_func(10, 20)
-">>).
-%% Result = 30
+ok = py:exec(<<"from erlang import my_func">>).
+{ok, 30} = py:eval(<<"my_func(10, 20)">>).
 
 %% Or use attribute-style access
 {ok, 30} = py:eval(<<"erlang.my_func(10, 20)">>).
@@ -137,10 +135,8 @@ py:unregister_function(my_func).
 end)
 
 # Call from Python - native import syntax
-{:ok, 3628800} = :py.exec("""
-from erlang import factorial
-result = factorial(10)
-""")
+:ok = :py.exec("from erlang import factorial")
+{:ok, 3628800} = :py.eval("factorial(10)")
 
 # Or use attribute-style access
 {:ok, 3628800} = :py.eval("erlang.factorial(10)")
@@ -632,7 +628,7 @@ Bulk data crosses through shared memory (`py_shm`, with the optional
 [iommap](https://hex.pm/packages/iommap) dependency). See
 [Isolated Contexts](docs/isolated.md).
 
-**Worker mode is recommended** because it works with any Python version and automatically benefits from free-threaded Python (3.13t+) when available. Each context owns a dedicated pthread, providing stable thread affinity for libraries with thread-local state (numpy, torch, tensorflow).
+**Worker mode is recommended** because it works with every supported Python version and automatically benefits from free-threaded Python (3.13t+) when available. Each context owns a dedicated pthread, providing stable thread affinity for libraries with thread-local state (numpy, torch, tensorflow).
 
 **Why OWN_GIL requires Python 3.14+**: Some C extensions (e.g., `_decimal`, `numpy`) have global state bugs in sub-interpreters on Python 3.12/3.13. These are fixed in Python 3.14.
 

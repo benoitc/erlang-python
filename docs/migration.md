@@ -7,7 +7,7 @@ This guide covers breaking changes and migration steps when upgrading erlang_pyt
 ### Quick Checklist
 
 - [ ] Update `py:execution_mode/0` usage - now returns `worker | owngil` only
-- [ ] Remove any `py:num_executors/0` calls (function removed)
+- [ ] Remove calls to the former executor count function, `py:num_executors()`
 - [ ] Update code that checks for `free_threaded` or `multi_executor` modes
 - [ ] Review `context_mode` configuration (now `worker | owngil`)
 
@@ -36,7 +36,7 @@ application:set_env(erlang_python, context_mode, owngil).
 
 ### Removed Functions
 
-**`py:num_executors/0`** - Removed. Contexts now use per-context worker threads.
+Each context now has its own worker thread. Remove calls to `py:num_executors()`.
 
 <!-- skip-lint -->
 ```erlang

@@ -157,9 +157,9 @@ ok = py_context:start_loop(W).                %% same context, fresh loop
   the loop is stopped.
 - Put workers under your own supervisor. `py_context` processes are
   `temporary` under `py_context_sup`; a restart is `py_context:new/1` again,
-  `start_loop`, and a new dup of the listen fd. Use `memory_limit` in
-  `py_context:new/1` to cap a worker, and `py_nif:context_memory_usage/1` to
-  watch it.
+  `start_loop`, and a new dup of the listen fd. For an `owngil` worker,
+  see [Per-context memory caps](memory.md#per-context-memory-caps) for how
+  to enable memory limits, set a cap in bytes and read current usage.
 
 ## Rules
 

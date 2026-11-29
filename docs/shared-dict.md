@@ -298,6 +298,6 @@ cache['computed'] = 42
 
 ## See Also
 
-- [State API](state.md) - Global shared state (different scope)
+- [Shared state between workers](../README.md#shared-state-between-workers) - Access values by key across workers
 - [Channel](channel.md) - Message passing between Erlang and Python
 - [Getting Started](getting-started.md) - Basic usage guide
